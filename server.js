@@ -12,6 +12,22 @@ const MAX_WAIT_MS = 120_000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function parseLoras(raw) {
+  if (!raw) return [];
+  return raw
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const [id, weight] = entry.split(":");
+      return {
+        modelVersionId: id.trim(),
+        weight: weight !== undefined ? Number(weight) : 0.7,
+      };
+    })
+    .filter((item) => /^\d+$/.test(item.modelVersionId) && Number.isFinite(item.weight));
+}
+
 function resolveApiKey(req) {
   const header = req.headers.authorization || "";
   if (header.startsWith("Bearer ") && header.slice(7).trim()) {
@@ -55,6 +71,12 @@ async function handleImageGeneration(req, res) {
       prompt,
       aspectRatio: sizeToAspectRatio(size),
     };
+
+    const loras = parseLoras(process.env.PIXAI_LORAS);
+    if (loras.length > 0) {
+      payload.loras = loras;
+    }
+    
     if (negative_prompt) {
       payload.negativePrompt = negative_prompt;
     }

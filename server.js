@@ -6,7 +6,7 @@ app.use(express.json({ limit: "2mb" }));
 const PIXAI_BASE = "https://api.pixai.art/v2";
 const PORT = process.env.PORT || 3000;
 const DEFAULT_MODEL_VERSION_ID =
-  process.env.PIXAI_MODEL_VERSION_ID || "2084181601578809089"; // Tsubaki.3
+  process.env.PIXAI_MODEL_VERSION_ID || "2084181602237314823"; // Tsubaki.3
 const POLL_INTERVAL_MS = 2000; // PixAI requires >= 1500 ms between polls
 const MAX_WAIT_MS = 120_000;
 

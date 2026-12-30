@@ -3,22 +3,6 @@ import express from "express";
 const app = express();
 app.use(express.json({ limit: "2mb" }));
 
-function parseLoras(raw) {
-  if (!raw) return [];
-  return raw
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-    .map((entry) => {
-      const [id, weight] = entry.split(":");
-      return {
-        modelVersionId: id.trim(),
-        weight: weight !== undefined ? Number(weight) : 0.7,
-      };
-    })
-    .filter((item) => /^\d+$/.test(item.modelVersionId) && Number.isFinite(item.weight));
-}
-
 const PIXAI_BASE = "https://api.pixai.art/v2";
 const PORT = process.env.PORT || 3000;
 const DEFAULT_MODEL_VERSION_ID =
@@ -71,11 +55,6 @@ async function handleImageGeneration(req, res) {
       prompt,
       aspectRatio: sizeToAspectRatio(size),
     };
-
-    const loras = parseLoras(process.env.PIXAI_LORAS);
-    if (loras.length > 0) {
-      payload.loras = loras;
-    }
     if (negative_prompt) {
       payload.negativePrompt = negative_prompt;
     }

@@ -12,20 +12,26 @@ const MAX_WAIT_MS = 120_000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function parseLoras(raw) {
-  if (!raw) return [];
-  return raw
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-    .map((entry) => {
-      const [id, weight] = entry.split(":");
-      return {
-        modelVersionId: id.trim(),
-        weight: weight !== undefined ? Number(weight) : 0.7,
-      };
-    })
-    .filter((item) => /^\d+$/.test(item.modelVersionId) && Number.isFinite(item.weight));
+const resolvedVersionCache = new Map();
+
+async function resolveVersionId(id, headers) {
+  if (resolvedVersionCache.has(id)) return resolvedVersionCache.get(id);
+
+  // Check if `id` is a parent model ID that has versions
+  const resp = await fetch(`${PIXAI_BASE}/generation-model/${id}/versions`, { headers });
+  if (resp.ok) {
+    const data = await resp.json();
+    const list = Array.isArray(data) ? data : data.items || data.versions || data.data || [];
+    const latestId = list[0]?.id;
+    if (latestId) {
+      resolvedVersionCache.set(id, String(latestId));
+      return String(latestId);
+    }
+  }
+
+  // Otherwise assume it is already a version ID
+  resolvedVersionCache.set(id, id);
+  return id;
 }
 
 function resolveApiKey(req) {
@@ -71,11 +77,6 @@ async function handleImageGeneration(req, res) {
       prompt,
       aspectRatio: sizeToAspectRatio(size),
     };
-
-    const loras = parseLoras(process.env.PIXAI_LORAS);
-    if (loras.length > 0) {
-      payload.loras = loras;
-    }
     
     if (negative_prompt) {
       payload.negativePrompt = negative_prompt;
